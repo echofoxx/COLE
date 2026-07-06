@@ -4,6 +4,7 @@ import { api } from "../../lib/api";
 import type { CalculationRun } from "../../lib/types";
 import { Meter, Panel } from "../../components/Common";
 import { useAuth } from "../../store/auth";
+import Compare from "./Compare";
 
 function Tree({ label, children, defaultOpen = false }: { label: React.ReactNode; children: React.ReactNode; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -45,6 +46,7 @@ export default function Results() {
   const [runs, setRuns] = useState<CalculationRun[]>([]);
   const [run, setRun] = useState<CalculationRun | null>(null);
   const [status, setStatus] = useState("");
+  const [mode, setMode] = useState<"single" | "compare">("single");
 
   useEffect(() => {
     api.get<CalculationRun[]>("/api/results").then((r) => {
@@ -74,12 +76,31 @@ export default function Results() {
   return (
     <div className="grid grid-cols-[240px_1fr] gap-4">
       <Panel title="Calculation runs">
+        <div className="flex gap-1 mb-2">
+          <button
+            className={`btn-ghost text-xs flex-1 ${mode === "single" ? "bg-cole-edge" : ""}`}
+            onClick={() => setMode("single")}
+          >
+            Single
+          </button>
+          <button
+            className={`btn-ghost text-xs flex-1 ${mode === "compare" ? "bg-cole-edge" : ""}`}
+            onClick={() => setMode("compare")}
+            disabled={runs.length < 2}
+            title={runs.length < 2 ? "Need at least two runs to compare" : "Compare two COAs"}
+          >
+            Compare
+          </button>
+        </div>
         <div className="space-y-1">
           {runs.map((r) => (
             <button
               key={r.id}
-              className={`w-full text-left text-xs px-2 py-1 rounded ${run?.id === r.id ? "bg-sky-700 text-white" : "hover:bg-cole-edge"}`}
-              onClick={() => api.get<CalculationRun>(`/api/results/${r.id}`).then(setRun)}
+              className={`w-full text-left text-xs px-2 py-1 rounded ${run?.id === r.id && mode === "single" ? "bg-sky-700 text-white" : "hover:bg-cole-edge"}`}
+              onClick={() => {
+                setMode("single");
+                api.get<CalculationRun>(`/api/results/${r.id}`).then(setRun);
+              }}
             >
               Run #{r.id} · plan {r.plan_id} · {r.model_version}
             </button>
@@ -88,6 +109,12 @@ export default function Results() {
         </div>
       </Panel>
 
+      {mode === "compare" ? (
+        <div>
+          <h1 className="text-lg font-bold mb-3">Course-of-Action Comparison</h1>
+          <Compare runs={runs} />
+        </div>
+      ) : (
       <div>
         {!run && <div className="text-sm text-slate-500">Select a run.</div>}
         {run && out && (
@@ -180,6 +207,7 @@ export default function Results() {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

@@ -5,9 +5,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import CalculationRun, MissionPlan, User
+from ..models import CalculationRun, MissionPlan, Node, User
 from ..schemas import CalculationRunOut
 from ..services import audit, security
+from ..services.compare import compare_outputs
 from .deps import current_user
 
 router = APIRouter(prefix="/api/results", tags=["results"])
@@ -29,6 +30,31 @@ def list_runs(plan_id: int | None = None, oem_id: int | None = None,
     if oem_id is not None:
         stmt = stmt.where(CalculationRun.oem_id == oem_id)
     return list(db.scalars(stmt))
+
+
+# Registered before /{run_id} so the literal path wins over the int converter.
+@router.get("/compare")
+def compare_runs(a: int, b: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Side-by-side diff of two CalculationRuns (COA-A vs COA-B)."""
+    run_a = db.get(CalculationRun, a)
+    run_b = db.get(CalculationRun, b)
+    if not run_a or not run_b:
+        raise HTTPException(404, "One or both runs not found")
+    _guard_run(db, user, run_a)
+    _guard_run(db, user, run_b)
+    node_ids = set()
+    for out in (run_a.outputs, run_b.outputs):
+        node_ids.update(int(k) for k in (out.get("node_effects", {}) or {}).keys())
+        node_ids.update(ar["target_node"]["id"] for ar in out.get("attack_results", []))
+    names = {n.id: n.name for n in db.scalars(select(Node).where(Node.id.in_(node_ids)))} if node_ids else {}
+    diff = compare_outputs(run_a.outputs, run_b.outputs, names)
+    return {
+        "a": {"run_id": run_a.id, "plan_id": run_a.plan_id, "oem_id": run_a.oem_id,
+              "model_version": run_a.model_version},
+        "b": {"run_id": run_b.id, "plan_id": run_b.plan_id, "oem_id": run_b.oem_id,
+              "model_version": run_b.model_version},
+        **diff,
+    }
 
 
 @router.get("/{run_id}", response_model=CalculationRunOut)

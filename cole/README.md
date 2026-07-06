@@ -82,7 +82,7 @@ local file instead of Postgres. This is the recommended air-gapped mode. When
 | 4 | **Vulnerability Management** | `/vulnerabilities` | CRUD + offline NVD-style JSON importer; severity/exploitability filters; graph flagging. |
 | 5 | **Capability Management** | `/capabilities` | CRUD-ready catalog; tactic/technique filter; target-config **similarity ranking** vs a node with component breakdown; accreditation badges + non-accredited warnings. |
 | 6 | **Mission Planning** | `/planner` | Create/select/duplicate/delete plans; pick source+target nodes; add attacks; single or chained/exchange-chain sequencing; Calculate. |
-| 7 | **Results** | `/results` | Expandable result tree; Operational Status / Compromise / At-Risk + COA effect; drill to a leaf that names source/target/capability/vuln/sequence; historical runs; audited export. |
+| 7 | **Results** | `/results` | Expandable result tree; Operational Status / Compromise / At-Risk + COA effect; drill to a leaf that names source/target/capability/vuln/sequence; historical runs; **side-by-side COA comparison** (score/attack/function diff); audited export. |
 | 8 | **Group Management & Audit** | `/admin` | RBAC groups/users; move OEMs between groups; audit log of edits/imports/calcs/exports. |
 
 ## Scoring / effects engine

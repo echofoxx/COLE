@@ -157,24 +157,39 @@ def run() -> bool:
         runs = client.get(f"/api/results?plan_id={plan['id']}", headers=A).json()
         check("26 Results: historical runs listed for comparison", len(runs) >= 1)
 
-        # 27-29 Module 8 — Security Foundation: RBAC isolation + audit
+        # 26b Run comparison — build a weaker COA-B and diff it against COA-A
+        planB = client.post("/api/plans", headers=A, json={
+            "oem_id": scada["id"], "name": "Smoke COA-B", "sequencing_type": "single",
+            "steps": [{"sequence_index": 0, "source_node_id": None, "target_node_id": hmi["id"],
+                       "capability_id": cap_for("Historian Data Collection")}]}).json()
+        runB = client.post(f"/api/plans/{planB['id']}/calculate", headers=A).json()
+        cmp = client.get(f"/api/results/compare?a={run_obj['id']}&b={runB['id']}", headers=A)
+        check("27 Compare: two-run diff returns score deltas + headline",
+              cmp.status_code == 200 and "headline" in cmp.json() and len(cmp.json()["score_deltas"]) == 4)
+        cj = cmp.json() if cmp.status_code == 200 else {}
+        check("28 Compare: per-attack diff carries only_a/only_b/both status",
+              bool(cj.get("attack_deltas")) and all("status" in r for r in cj.get("attack_deltas", [])))
+        check("29 Compare: model versions reconciled across runs",
+              cj.get("model_version_match") is True)
+
+        # 30-32 Module 8 — Security Foundation: RBAC isolation + audit
         analyst_oems = {o["id"] for o in client.get("/api/oems", headers=AN).json()}
         planner_oems = {o["id"] for o in client.get("/api/oems", headers=PL).json()}
         uav = next((o for o in oems if "UARS" in o["name"]), None)
-        check("27 RBAC: Blue analyst sees SCADA (own group) OEM", scada["id"] in analyst_oems)
-        check("28 RBAC: Red planner does NOT see Blue-only SCADA OEM",
+        check("30 RBAC: Blue analyst sees SCADA (own group) OEM", scada["id"] in analyst_oems)
+        check("31 RBAC: Red planner does NOT see Blue-only SCADA OEM",
               uav is not None and scada["id"] not in planner_oems and uav["id"] in planner_oems)
         # analyst cannot access a Red-only OEM directly
         forbidden = client.get(f"/api/oems/{uav['id']}", headers=AN)
-        check("29 RBAC: cross-group OEM fetch is forbidden (403)", forbidden.status_code == 403)
+        check("32 RBAC: cross-group OEM fetch is forbidden (403)", forbidden.status_code == 403)
 
         # export (audited) + audit capture of calc + export
         exp = client.get(f"/api/results/{run_obj['id']}/export", headers=A)
         audit = client.get("/api/admin/audit", headers=A).json()
         actions = {a["action"] for a in audit}
-        check("30 Audit: export succeeds and is recorded",
+        check("33 Audit: export succeeds and is recorded",
               exp.status_code == 200 and "export" in actions)
-        check("31 Audit: calculation + import captured in audit log",
+        check("34 Audit: calculation + import captured in audit log",
               "calculate" in actions and "import" in actions)
 
     return _summary()

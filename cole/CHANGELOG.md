@@ -3,6 +3,19 @@
 All notable changes to COLE are documented here. This project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Course-of-Action comparison** — a `GET /api/results/compare?a=&b=` endpoint
+  and a "Compare" mode in the Results module that diff two immutable
+  `CalculationRun`s side by side: top-line mission-score deltas (with a headline
+  verdict on which COA degrades the mission more), per-target attack-effect diff
+  (flagging attacks present in only one COA), and per-function degradation deltas.
+  Operational Status is correctly inverted (higher = less degradation) when
+  deciding "more impact". Mismatched model versions between runs are flagged
+  rather than silently compared. Deterministic (`app/services/compare.py`), unit
+  tested, and covered by the smoke test.
+
 ## [0.1.0] — 2026-07-06
 
 Initial working prototype. **UNCLASSIFIED · SYNTHETIC / TRAINING DATA — NOT ACCREDITED.**
