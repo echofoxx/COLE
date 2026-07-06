@@ -1,0 +1,47 @@
+name: CI
+
+# COLE CI — runs backend unit tests + the numbered smoke test, and type-checks /
+# builds the frontend. Air-gap friendly: the smoke test uses the SQLite fallback,
+# so no database service is required.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (pytest + smoke)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cole/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install fastapi "uvicorn[standard]" "sqlalchemy>=2.0" "pydantic>=2.6" \
+            pydantic-settings passlib python-multipart pytest httpx
+      - name: Unit tests (scoring + comparison)
+        run: python -m pytest tests/test_scoring.py tests/test_compare.py -q
+      - name: Smoke test (all 8 modules + comparison, 34 checks)
+        run: python -m tests.test_smoke
+
+  frontend:
+    name: Frontend (typecheck + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cole/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install
+      - name: Type-check and build
+        run: npm run build
