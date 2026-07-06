@@ -1,0 +1,50 @@
+# COLE — local-first compose stack. `docker compose up` brings up api + db + web.
+# Redis is optional and only started with the "queue" profile.
+# UNCLASSIFIED prototype. All data is SYNTHETIC / TRAINING DATA — NOT ACCREDITED.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cole
+      POSTGRES_PASSWORD: cole
+      POSTGRES_DB: cole
+    volumes:
+      - cole_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cole"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      # Point at Postgres by default; set SQLITE_URL to override for air-gap mode.
+      DATABASE_URL: postgresql+psycopg2://cole:cole@db:5432/cole
+      COLE_SEED_ON_START: "true"
+      COLE_ENABLE_REDIS: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  web:
+    build: ./frontend
+    environment:
+      COLE_API_TARGET: http://api:8000
+    depends_on:
+      - api
+    ports:
+      - "5173:5173"
+
+  # Optional job/queue scaffolding for vuln-update jobs. Enable with:
+  #   docker compose --profile queue up
+  redis:
+    image: redis:7-alpine
+    profiles: ["queue"]
+    ports:
+      - "6379:6379"
+
+volumes:
+  cole_pgdata:

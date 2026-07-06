@@ -1,0 +1,34 @@
+@import "reactflow/dist/style.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: #0b1120;
+  color: #e2e8f0;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.reactflow-wrapper {
+  background: #0b1120;
+}
+
+.badge {
+  @apply inline-block rounded px-2 py-0.5 text-xs font-semibold;
+}
+.badge-accredited { @apply bg-emerald-800 text-emerald-100; }
+.badge-non_accredited { @apply bg-red-800 text-red-100; }
+.badge-experimental { @apply bg-amber-800 text-amber-100; }
+.badge-demo { @apply bg-sky-800 text-sky-100; }
+.badge-deprecated { @apply bg-slate-700 text-slate-300; }
+
+.panel { @apply bg-cole-panel border border-cole-edge rounded-lg; }
+.btn { @apply rounded bg-sky-600 hover:bg-sky-500 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40; }
+.btn-ghost { @apply rounded border border-cole-edge hover:bg-cole-edge px-3 py-1.5 text-sm; }
+.input { @apply w-full rounded bg-cole-bg border border-cole-edge px-2 py-1 text-sm; }

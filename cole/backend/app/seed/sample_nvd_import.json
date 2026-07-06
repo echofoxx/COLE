@@ -1,0 +1,44 @@
+{
+  "_notice": "SYNTHETIC / TRAINING DATA — NOT ACCREDITED. Offline NVD-style feed for the importer demo. No real CVEs.",
+  "CVE_Items": [
+    {
+      "cve": {
+        "id": "2026-9001",
+        "title": "Synthetic imported: PLC Studio project injection v2",
+        "descriptions": [{"lang": "en", "value": "Synthetic imported weakness in engineering tooling."}],
+        "affected_software": "PLC Studio",
+        "affected_version": "3.2",
+        "affected_service": "",
+        "affected_cpe": "cpe:2.3:a:synthetic:plcstudio:3.2",
+        "severity": 8.4,
+        "exploitability": 0.6
+      }
+    },
+    {
+      "cve": {
+        "id": "2026-9002",
+        "title": "Synthetic imported: SCADA View XSS",
+        "descriptions": [{"lang": "en", "value": "Synthetic imported HMI console weakness."}],
+        "affected_software": "SCADA View",
+        "affected_version": "7.1",
+        "affected_service": "http",
+        "affected_cpe": "cpe:2.3:a:synthetic:scadaview:7.1",
+        "severity": 6.9,
+        "exploitability": 0.5
+      }
+    },
+    {
+      "cve": {
+        "id": "2026-9003",
+        "title": "Synthetic imported: GCS Software auth bypass",
+        "descriptions": [{"lang": "en", "value": "Synthetic imported ground-control weakness."}],
+        "affected_software": "GCS Software",
+        "affected_version": "9.0",
+        "affected_service": "http",
+        "affected_cpe": "cpe:2.3:a:synthetic:gcs:9.0",
+        "severity": 9.0,
+        "exploitability": 0.65
+      }
+    }
+  ]
+}

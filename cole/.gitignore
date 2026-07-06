@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+backend/.venv/
+*.db
+*.sqlite3
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Env / local
+.env
+*.log
+
+# Build artifacts
+COLE_v*.zip
+
+# TS build outputs
+frontend/vite.config.js
+frontend/*.tsbuildinfo
+dist/
