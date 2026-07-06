@@ -85,7 +85,20 @@ def _vuln_applicability(db: Session, node: Node, cap: Capability) -> tuple[float
     return round(0.5 + 0.5 * best.exploitability, 4), [v.synthetic_id for v in matched]
 
 
-def run_calculation(db: Session, plan: MissionPlan, user: User | None) -> CalculationRun:
+def _clamp(v: float) -> float:
+    return max(0.0, min(1.0, v))
+
+
+def compute_outputs(db: Session, plan: MissionPlan,
+                    reliability_offset: float = 0.0,
+                    applicability_offset: float = 0.0) -> dict[str, Any]:
+    """Compute the full result tree for a plan without persisting it.
+
+    ``reliability_offset`` / ``applicability_offset`` shift the two uncertain
+    factors (capability reliability and vuln applicability) before clamping to
+    0..1. With both offsets at 0 this reproduces the nominal calculation; the
+    sensitivity sweep calls it with non-zero offsets to bracket the scores.
+    """
     steps = plan.steps
     node_map = {n.id: n for n in plan.oem.nodes}
     cap_map = {c.id: c for c in db.scalars(select(Capability))}
@@ -104,7 +117,9 @@ def run_calculation(db: Session, plan: MissionPlan, user: User | None) -> Calcul
         vuln_ids = [v.synthetic_id for v in matching_vulns_for_node(db, target)]
         sim = scoring.target_config_similarity(cap.target_config_requirements, cfg, vuln_ids)
         va, applied_vulns = _vuln_applicability(db, target, cap)
-        eff = scoring.per_attack_effect(sim, cap.reliability, va, target.id, cap.id)
+        rel = _clamp(cap.reliability + reliability_offset)
+        va_adj = _clamp(va + applicability_offset)
+        eff = scoring.per_attack_effect(sim, rel, va_adj, target.id, cap.id)
         step_effects.append(eff)
         node_effects[target.id] = max(node_effects.get(target.id, 0.0), eff.effect)
 
@@ -134,7 +149,7 @@ def run_calculation(db: Session, plan: MissionPlan, user: User | None) -> Calcul
     ]
     impact = scoring.mission_impact(node_effects, functions)
 
-    outputs = {
+    return {
         "model_version": scoring.MODEL_VERSION,
         "scores": {
             "operational_status": impact["operational_status"],
@@ -150,18 +165,22 @@ def run_calculation(db: Session, plan: MissionPlan, user: User | None) -> Calcul
         "assumptions": impact["assumptions"],
     }
 
+
+def run_calculation(db: Session, plan: MissionPlan, user: User | None) -> CalculationRun:
+    outputs = compute_outputs(db, plan)
+
     snapshot = {
         "oem": {"id": plan.oem.id, "name": plan.oem.name, "version": plan.oem.version},
         "plan": {"id": plan.id, "name": plan.name, "sequencing_type": plan.sequencing_type,
                  "steps": [{"seq": s.sequence_index, "source": s.source_node_id,
-                            "target": s.target_node_id, "capability": s.capability_id} for s in steps]},
+                            "target": s.target_node_id, "capability": s.capability_id} for s in plan.steps]},
     }
 
     run = CalculationRun(
         plan_id=plan.id,
         oem_id=plan.oem_id,
         model_version=scoring.MODEL_VERSION,
-        assumptions=impact["assumptions"],
+        assumptions=outputs["assumptions"],
         input_snapshot=snapshot,
         outputs=outputs,
         user_id=user.id if user else None,

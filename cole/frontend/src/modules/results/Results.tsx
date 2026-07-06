@@ -5,6 +5,7 @@ import type { CalculationRun } from "../../lib/types";
 import { Meter, Panel } from "../../components/Common";
 import { useAuth } from "../../store/auth";
 import Compare from "./Compare";
+import Sensitivity from "./Sensitivity";
 
 function Tree({ label, children, defaultOpen = false }: { label: React.ReactNode; children: React.ReactNode; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -134,6 +135,8 @@ export default function Results() {
               <Panel><Meter label="At Risk" value={scores.at_risk} tone="amber" /></Panel>
               <Panel><Meter label="COA Effect" value={scores.coa_effect} tone="sky" /></Panel>
             </div>
+
+            <Sensitivity planId={run.plan_id} />
 
             <Panel title="Result tree (drill to inputs)">
               <Tree label={<b>Calculation Details</b>} defaultOpen>

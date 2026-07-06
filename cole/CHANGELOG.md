@@ -6,6 +6,18 @@ All notable changes to COLE are documented here. This project uses
 ## [Unreleased]
 
 ### Added
+- **Sensitivity / confidence bands** — `GET /api/plans/{id}/sensitivity` sweeps the
+  two uncertain factors (capability reliability and modeled vuln applicability)
+  over a ±band grid and returns low / nominal / high ranges per mission score plus
+  the full deterministic sweep for audit. Surfaced in Results as adjustable-band
+  range bars under the score meters. Bands are modeled ranges over synthetic
+  metadata, not statistical confidence intervals (stated in-app). The core
+  per-step computation was refactored into `compute_outputs(...)` so the nominal
+  run and every sweep point share one code path.
+- **CI** — GitHub Actions workflow running the backend scoring + comparison unit
+  tests and the numbered smoke test (SQLite fallback, no DB service), plus a
+  frontend type-check + build. The DB engine is now created lazily so importing
+  the app never opens a connection or requires the Postgres driver.
 - **Course-of-Action comparison** — a `GET /api/results/compare?a=&b=` endpoint
   and a "Compare" mode in the Results module that diff two immutable
   `CalculationRun`s side by side: top-line mission-score deltas (with a headline

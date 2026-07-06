@@ -192,6 +192,16 @@ def run() -> bool:
         check("34 Audit: calculation + import captured in audit log",
               "calculate" in actions and "import" in actions)
 
+        # 35-36 Sensitivity / confidence bands on a plan's mission scores
+        sens = client.get(f"/api/plans/{plan['id']}/sensitivity?band=0.15&steps=5", headers=A)
+        sj = sens.json() if sens.status_code == 200 else {}
+        check("35 Sensitivity: low<=nominal<=high band per mission score",
+              sens.status_code == 200 and all(
+                  v["low"] <= v["nominal"] <= v["high"] for v in sj.get("summary", {}).values())
+              and len(sj.get("summary", {})) == 4)
+        check("36 Sensitivity: full deterministic sweep returned for audit",
+              len(sj.get("points", [])) == 5 and "swept_factors" in sj)
+
     return _summary()
 
 

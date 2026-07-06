@@ -9,6 +9,7 @@ from ..models import AttackStep, CalculationRun, MissionPlan, OEM, User
 from ..schemas import CalculationRunOut, MissionPlanIn, MissionPlanOut
 from ..services import audit, security
 from ..services.calculate import run_calculation
+from ..services.sensitivity import run_sensitivity
 from .deps import current_user
 
 router = APIRouter(prefix="/api/plans", tags=["planner"])
@@ -125,3 +126,17 @@ def calculate(plan_id: int, user: User = Depends(current_user), db: Session = De
     audit.record(db, action="calculate", user=user, entity_type="plan", entity_id=plan.id,
                  detail=f"CalculationRun {run.id} model {run.model_version}")
     return run
+
+
+@router.get("/{plan_id}/sensitivity")
+def sensitivity(plan_id: int, band: float = 0.15, steps: int = 5,
+                user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Confidence bands: sweep reliability + vuln applicability over ±band and
+    return low/nominal/high per mission score with the full sweep for audit."""
+    if not security.has_permission(user, "calculate"):
+        raise HTTPException(403, "Missing permission: calculate")
+    plan = db.get(MissionPlan, plan_id)
+    if not plan:
+        raise HTTPException(404, "Plan not found")
+    _guard_oem(db, user, plan.oem_id)
+    return run_sensitivity(db, plan, band=band, steps=steps)
